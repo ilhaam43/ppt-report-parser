@@ -1,0 +1,54 @@
+# MSCO-FE PPT Report API — Deployment Handover
+
+Folder ini berisi API Python untuk membuat Weekly Performance Report PPTX dari KPI dan aset PNG yang dikirim Power Automate.
+
+## Batas tanggung jawab
+
+- Mentor/deployment owner: deploy API, menyediakan HTTPS endpoint dan secret.
+- Power Automate owner: menambahkan Office Script, action HTTP, penyimpanan PPT, dan attachment email pada Flow 4.
+- API ini tidak membuka Excel dan tidak membutuhkan Microsoft Office Desktop.
+
+## Isi folder
+
+- `app/`: source API dan renderer PPT.
+- `templates/`: template PPT production.
+- `local-test/`: metadata dan aset untuk pengujian endpoint secara lokal.
+- `scripts/`: setup, menjalankan API, dan menguji endpoint.
+- `reference-poc-windows/`: contoh workbook dan expected output untuk pembanding visual.
+- `Dockerfile`: opsi deployment container.
+- `API_CONTRACT.md`: kontrak request/response.
+- `DEPLOYMENT_GUIDE.md`: petunjuk deploy dan verifikasi.
+- `POWER_AUTOMATE_INTEGRATION.md`: node yang ditambahkan pada Flow 4 setelah API tersedia.
+
+## Quick local test — Windows
+
+Terminal 1:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ".\scripts\01_setup_local.ps1"
+powershell -ExecutionPolicy Bypass -File ".\scripts\02_run_api_local.ps1"
+```
+
+Terminal 2:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ".\scripts\03_test_api_local.ps1"
+```
+
+Output test:
+
+```text
+local-test/output/WeeklyPerformance_API_TEST.pptx
+```
+
+Health check:
+
+```text
+GET http://127.0.0.1:8000/health
+```
+
+Swagger/OpenAPI local:
+
+```text
+http://127.0.0.1:8000/docs
+```

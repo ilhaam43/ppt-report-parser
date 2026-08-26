@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "report_type": "WEEKLY",
+  "period_label": "12/08/2026 16:00 - 19/08/2026 16:00",
+  "period_short": "12 - 19 August 2026",
+  "week_label": "W33-2026 - W34-2026",
+  "output_file_name": "WeeklyPerformance_LOCAL_TEST.pptx",
+  "kpi": {
+    "total_ticket": 62,
+    "ticket_down": 33,
+    "ticket_others": 29,
+    "mttr_gross": 12.5149955197,
+    "average_pending": 9.4948969534,
+    "mttr_all": 3.0200985663,
+    "mttr_down": 1.0649494949,
+    "travel_time": 1.1860035842
+  },
+  "sla": {
+    "average_mttr": 3.0200985663,
+    "resolution_achievement": 0.8709677419,
+    "regular_update_achievement": 1.0,
+    "total_achievement": 0.8967741935,
+    "ticket_comply": "54 / 62"
+  },
+  "narrative": {
+    "operational_concern": "Average MTTR Bersih 3.02 jam masih memenuhi target 3,5 jam. Kategori pending yang perlu dipantau: LIMITED ACCESS.",
+    "improvement": "Prioritaskan evaluasi kategori LIMITED ACCESS dan tindak lanjut tiket pada Top 10 MTTR Bersih."
+  },
+  "charts": {
+    "ticket_category": "ticket_category.png",
+    "travel_category": "travel_category.png",
+    "trend_all": "trend_all.png",
+    "trend_down": "trend_down.png",
+    "long_contributor": "long_contributor.png",
+    "average_contributor": "average_contributor.png"
+  },
+  "tables": {
+    "all_ticket_table": "all_ticket_table.png",
+    "down_ticket_table": "down_ticket_table.png",
+    "long_contributor_table": "long_contributor_table.png",
+    "pending_category_table": "pending_category_table.png",
+    "travel_summary_table": "travel_summary_table.png",
+    "sla_summary_table": "sla_summary_table.png",
+    "top10_table": "top10_table.png"
+  }
+}
