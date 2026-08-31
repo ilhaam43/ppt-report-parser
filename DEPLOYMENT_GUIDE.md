@@ -13,13 +13,14 @@ API tidak membutuhkan Excel, PowerPoint, Poppler, atau Windows COM.
 
 ```text
 PPT_API_KEY=<secret-kuat>
-PPT_TEMPLATE_PATH=/path/TEMPLATE_FE_Weekly_Performance_Report.pptx
+PPT_WEEKLY_TEMPLATE_PATH=/path/TEMPLATE_FE_Weekly_Performance_Report.pptx
+PPT_MONTHLY_TEMPLATE_PATH=/path/TEMPLATE_FE_Monthly_Performance_Report.pptx
 MAX_REQUEST_SIZE_MB=30
 MAX_ASSET_SIZE_MB=10
 PPT_TEMP_DIRECTORY=/secure/temp/path
 ```
 
-Jangan menyimpan secret di source control.
+Jangan menyimpan secret di source control. `PPT_TEMPLATE_PATH` versi lama masih diterima sebagai alias template Weekly agar deployment sebelumnya tetap kompatibel.
 
 ## Menjalankan tanpa Docker
 
@@ -34,17 +35,17 @@ Untuk Windows, gunakan script pada folder `scripts`.
 ## Menjalankan dengan Docker
 
 ```bash
-docker build -t msco-fe-ppt-api:1.0.0 .
+docker build -t msco-fe-ppt-api:1.1.0 .
 docker run --rm -p 8000:8000 \
   -e PPT_API_KEY='secret-kuat' \
-  msco-fe-ppt-api:1.0.0
+  msco-fe-ppt-api:1.1.0
 ```
 
 ## Verifikasi sebelum handback
 
-1. `GET /health` menghasilkan status `ok` dan template `ready`.
-2. Jalankan local/sample API test.
-3. File PPT dapat dibuka dan mempunyai empat slide.
+1. `GET /health` menghasilkan status `ok`, serta template Weekly dan Monthly `ready`.
+2. Jalankan local/sample API test Weekly dan Monthly.
+3. Kedua file PPT dapat dibuka dan mempunyai empat slide.
 4. Endpoint production menggunakan HTTPS.
 5. API key production sudah dibuat.
 6. Power Automate network/DLP diperbolehkan mengakses hostname API.
@@ -53,6 +54,15 @@ docker run --rm -p 8000:8000 \
    - API key melalui kanal aman.
    - Batas request dan timeout.
    - Kontak/log reference bila request gagal.
+
+## Upgrade dari versi Weekly-only
+
+1. Pull branch/release terbaru.
+2. Pastikan kedua file template tersedia pada container/server.
+3. Tambahkan `PPT_MONTHLY_TEMPLATE_PATH` tanpa menghapus konfigurasi Weekly.
+4. Build image versi baru dan jalankan smoke test kedua endpoint.
+5. Pertahankan image versi sebelumnya untuk rollback.
+6. Integrasikan Flow 6/7 hanya setelah endpoint Monthly berstatus sehat.
 
 ## Catatan keamanan
 

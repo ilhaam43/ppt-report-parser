@@ -1,11 +1,18 @@
-# MSCO-FE PPT Report API — Deployment Handover
+# MSCO-FE PPT Report API
 
-Folder ini berisi API Python untuk membuat Weekly Performance Report PPTX dari KPI dan aset PNG yang dikirim Power Automate.
+API Python untuk membuat Weekly dan Monthly Performance Report PPTX dari KPI serta aset PNG yang dikirim Power Automate.
+
+Endpoint:
+
+```text
+POST /api/v1/reports/weekly-ppt
+POST /api/v1/reports/monthly-ppt
+```
 
 ## Batas tanggung jawab
 
 - Mentor/deployment owner: deploy API, menyediakan HTTPS endpoint dan secret.
-- Power Automate owner: menambahkan Office Script, action HTTP, penyimpanan PPT, dan attachment email pada Flow 4.
+- Power Automate owner: menambahkan Office Script, action HTTP, penyimpanan PPT, dan attachment email pada Flow 4, Flow 6, dan Flow 7.
 - API ini tidak membuka Excel dan tidak membutuhkan Microsoft Office Desktop.
 
 ## Isi folder
@@ -39,6 +46,7 @@ Output test:
 
 ```text
 local-test/output/WeeklyPerformance_API_TEST.pptx
+local-test/output/MonthlyPerformance_API_TEST.pptx
 ```
 
 Health check:

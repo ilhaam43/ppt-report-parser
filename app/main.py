@@ -8,14 +8,15 @@ import re
 import tempfile
 from io import BytesIO
 from pathlib import Path
+from typing import Callable
 
 from fastapi import FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse, Response
 from PIL import Image
 
 from .config import settings
-from .models import WeeklyPptRequest
-from .renderer import render_weekly_ppt
+from .models import MonthlyPptRequest, WeeklyPptRequest
+from .renderer import render_monthly_ppt, render_weekly_ppt
 
 
 logging.basicConfig(
@@ -58,9 +59,9 @@ def _authorize(x_api_key: str | None) -> None:
         raise HTTPException(status_code=401, detail="API key tidak valid")
 
 
-def _safe_output_name(value: str) -> str:
+def _safe_output_name(value: str, fallback: str) -> str:
     name = Path(value).name
-    name = SAFE_FILENAME.sub("_", name).strip("._") or "WeeklyPerformance_Report.pptx"
+    name = SAFE_FILENAME.sub("_", name).strip("._") or fallback
     if not name.lower().endswith(".pptx"):
         name += ".pptx"
     return name
@@ -94,30 +95,41 @@ def _decode_png(value: str, target: Path) -> int:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    template_status = "ready" if settings.template_path.exists() else "missing"
+def health() -> dict[str, str | dict[str, str]]:
+    weekly_status = "ready" if settings.weekly_template_path.exists() else "missing"
+    monthly_status = "ready" if settings.monthly_template_path.exists() else "missing"
     return {
-        "status": "ok" if template_status == "ready" else "degraded",
+        "status": "ok" if weekly_status == monthly_status == "ready" else "degraded",
         "service": settings.app_name,
         "version": settings.app_version,
-        "template": template_status,
+        # Field lama tetap ada untuk consumer health-check versi 1.0.
+        "template": weekly_status,
+        "templates": {
+            "weekly": weekly_status,
+            "monthly": monthly_status,
+        },
     }
 
 
-@app.post("/api/v1/reports/weekly-ppt")
-def generate_weekly_ppt(
-    request_payload: WeeklyPptRequest,
-    x_api_key: str | None = Header(default=None, alias="x-api-key"),
+def _generate_ppt(
+    request_payload: WeeklyPptRequest | MonthlyPptRequest,
+    template_path: Path,
+    renderer: Callable[[dict, Path, Path], Path],
+    report_label: str,
+    temp_prefix: str,
+    fallback_output_name: str,
 ) -> Response:
-    _authorize(x_api_key)
-    if not settings.template_path.exists():
-        raise HTTPException(status_code=500, detail="Template PowerPoint tidak ditemukan pada server")
+    if not template_path.exists():
+        raise HTTPException(
+            status_code=500,
+            detail=f"Template PowerPoint {report_label} tidak ditemukan pada server",
+        )
 
     settings.temp_directory.mkdir(parents=True, exist_ok=True)
-    output_name = _safe_output_name(request_payload.output_file_name)
+    output_name = _safe_output_name(request_payload.output_file_name, fallback_output_name)
 
     try:
-        with tempfile.TemporaryDirectory(prefix="weekly_ppt_", dir=settings.temp_directory) as temporary:
+        with tempfile.TemporaryDirectory(prefix=temp_prefix, dir=settings.temp_directory) as temporary:
             work_dir = Path(temporary)
             assets_dir = work_dir / "assets"
             assets_dir.mkdir()
@@ -143,10 +155,10 @@ def generate_weekly_ppt(
             payload["charts"] = chart_paths
             payload["tables"] = table_paths
             output_path = work_dir / output_name
-            render_weekly_ppt(payload, settings.template_path, output_path)
+            renderer(payload, template_path, output_path)
             result = output_path.read_bytes()
 
-        logger.info("Weekly PPT berhasil dibuat: %s (%d bytes)", output_name, len(result))
+        logger.info("%s PPT berhasil dibuat: %s (%d bytes)", report_label, output_name, len(result))
         return Response(
             content=result,
             media_type=PPTX_MEDIA_TYPE,
@@ -158,5 +170,37 @@ def generate_weekly_ppt(
     except HTTPException:
         raise
     except Exception as exc:
-        logger.exception("Gagal membuat Weekly PPT")
+        logger.exception("Gagal membuat %s PPT", report_label)
         raise HTTPException(status_code=500, detail="Gagal membuat PowerPoint report") from exc
+
+
+@app.post("/api/v1/reports/weekly-ppt")
+def generate_weekly_ppt(
+    request_payload: WeeklyPptRequest,
+    x_api_key: str | None = Header(default=None, alias="x-api-key"),
+) -> Response:
+    _authorize(x_api_key)
+    return _generate_ppt(
+        request_payload=request_payload,
+        template_path=settings.weekly_template_path,
+        renderer=render_weekly_ppt,
+        report_label="Weekly",
+        temp_prefix="weekly_ppt_",
+        fallback_output_name="WeeklyPerformance_Report.pptx",
+    )
+
+
+@app.post("/api/v1/reports/monthly-ppt")
+def generate_monthly_ppt(
+    request_payload: MonthlyPptRequest,
+    x_api_key: str | None = Header(default=None, alias="x-api-key"),
+) -> Response:
+    _authorize(x_api_key)
+    return _generate_ppt(
+        request_payload=request_payload,
+        template_path=settings.monthly_template_path,
+        renderer=render_monthly_ppt,
+        report_label="Monthly",
+        temp_prefix="monthly_ppt_",
+        fallback_output_name="MonthlyPerformance_Report.pptx",
+    )

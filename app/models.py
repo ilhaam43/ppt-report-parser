@@ -60,3 +60,17 @@ class WeeklyPptRequest(BaseModel):
     narrative: Narrative
     charts: ChartAssets
     tables: TableAssets
+
+
+class MonthlyPptRequest(BaseModel):
+    schema_version: str = "1.0"
+    report_type: Literal["MONTHLY"] = "MONTHLY"
+    period_label: str
+    period_short: str
+    month_label: str | None = None
+    output_file_name: str = "MonthlyPerformance_Report.pptx"
+    kpi: KPI
+    sla: SLA
+    narrative: Narrative
+    charts: ChartAssets
+    tables: TableAssets

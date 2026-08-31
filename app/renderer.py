@@ -105,15 +105,20 @@ def _replace_picture(slide: Any, picture_name: str, image_path: str, new_name: s
     return picture
 
 
-def _update_common_header(slide: Any, week_label: str, total_ticket: Any) -> None:
+def _update_common_header(slide: Any, header_label: str, total_ticket: Any) -> None:
     try:
         target = _find_by_text(slide, "Total:")
-        _set_text(target, f"{week_label}  |  Total: {int(float(total_ticket))} TT")
+        _set_text(target, f"{header_label}  |  Total: {int(float(total_ticket))} TT")
     except (KeyError, TypeError, ValueError):
         pass
 
 
-def render_weekly_ppt(payload: dict[str, Any], template_path: Path, output_path: Path) -> Path:
+def _render_report_ppt(
+    payload: dict[str, Any],
+    template_path: Path,
+    output_path: Path,
+    report_type: str,
+) -> Path:
     template_path = template_path.resolve()
     output_path = output_path.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -124,7 +129,13 @@ def render_weekly_ppt(payload: dict[str, Any], template_path: Path, output_path:
 
     period = payload["period_label"]
     period_short = payload.get("period_short", period)
-    week_label = payload.get("week_label", "WEEKLY")
+    is_weekly = report_type.upper() == "WEEKLY"
+    report_label = "Weekly" if is_weekly else "Monthly"
+    header_label = (
+        payload.get("week_label", "WEEKLY")
+        if is_weekly
+        else payload.get("month_label") or period_short
+    )
     kpi = payload["kpi"]
     sla = payload["sla"]
     charts = payload["charts"]
@@ -132,18 +143,21 @@ def render_weekly_ppt(payload: dict[str, Any], template_path: Path, output_path:
     narrative = payload["narrative"]
 
     slide1 = prs.slides[0]
-    _set_text(_find_by_text(slide1, "Monthly Performance Report", exact=True), "Weekly Performance Report")
+    _set_text(
+        _find_by_text(slide1, "Monthly Performance Report", exact=True),
+        f"{report_label} Performance Report",
+    )
     _set_text(_find_by_text(slide1, "Juny 2026", exact=True), period_short)
 
     slide2 = prs.slides[1]
-    _update_common_header(slide2, week_label, kpi["total_ticket"])
+    _update_common_header(slide2, header_label, kpi["total_ticket"])
     _set_text(_find_by_text(slide2, "490", exact=True), int(float(kpi["total_ticket"])))
     _set_text(_find_by_text(slide2, "363", exact=True), int(float(kpi["ticket_down"])))
     _set_text(_find_by_text(slide2, "127", exact=True), int(float(kpi["ticket_others"])))
     _set_text(_find_by_text(slide2, "3:57", exact=True), _decimal_hours(kpi["mttr_all"]))
     _set_text(_find_by_text(slide2, "3:20", exact=True), _decimal_hours(kpi["mttr_down"]))
-    _set_text(_find_by_name(slide2, "Text 21"), "All Ticket — Weekly Period")
-    _set_text(_find_by_name(slide2, "Text 22"), "DOWN — Weekly Period")
+    _set_text(_find_by_name(slide2, "Text 21"), f"All Ticket — {report_label} Period")
+    _set_text(_find_by_name(slide2, "Text 22"), f"DOWN — {report_label} Period")
     _replace_picture(slide2, "Picture 37", charts["ticket_category"], "PPT_ASSET_TICKET_CATEGORY")
     _replace_picture(slide2, "Picture 39", tables["all_ticket_table"], "PPT_ASSET_ALL_TICKET")
     _replace_picture(slide2, "Picture 40", tables["down_ticket_table"], "PPT_ASSET_DOWN_TICKET")
@@ -154,7 +168,7 @@ def render_weekly_ppt(payload: dict[str, Any], template_path: Path, output_path:
     _bring_to_front(donut_total2)
 
     slide3 = prs.slides[2]
-    _update_common_header(slide3, week_label, kpi["total_ticket"])
+    _update_common_header(slide3, header_label, kpi["total_ticket"])
     _set_text(_find_by_text(slide3, "Top long contributor TT"), f"Top Long Contributor TT — {period_short} (DOWN)")
     _set_text(_find_by_text(slide3, "Average Each Contributor"), "Average Each Contributor (DOWN)")
     _replace_picture(slide3, "Picture 22", charts["long_contributor"], "PPT_ASSET_LONG_CONTRIBUTOR_CHART")
@@ -192,3 +206,11 @@ def render_weekly_ppt(payload: dict[str, Any], template_path: Path, output_path:
 
     prs.save(output_path)
     return output_path
+
+
+def render_weekly_ppt(payload: dict[str, Any], template_path: Path, output_path: Path) -> Path:
+    return _render_report_ppt(payload, template_path, output_path, "WEEKLY")
+
+
+def render_monthly_ppt(payload: dict[str, Any], template_path: Path, output_path: Path) -> Path:
+    return _render_report_ppt(payload, template_path, output_path, "MONTHLY")

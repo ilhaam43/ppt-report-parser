@@ -55,3 +55,35 @@ Response API memang berupa binary PPTX, sehingga tidak perlu `base64ToBinary()`.
 - Konfirmasi bahwa `/health` berstatus `ok`.
 - Batas request dan timeout.
 - Konfirmasi bahwa hostname tidak diblokir firewall/DLP Power Platform.
+
+## Integrasi Flow 6 — Monthly otomatis
+
+Tambahkan setelah `Write Monthly Report`:
+
+```text
+Write Monthly Report
+└── Export Monthly PPT Assets
+    └── Compose Monthly PPT Request
+        └── Generate Monthly PPT
+            └── Create Monthly PPT File
+                ├── Get Monthly Excel Content
+                ├── Get Monthly PPT Content
+                └── Send Monthly Report Email
+```
+
+HTTP action:
+
+```text
+Method: POST
+URI: <URL dari mentor>/api/v1/reports/monthly-ppt
+```
+
+Headers menggunakan API key yang sama seperti Weekly. Body menggunakan output Compose Monthly dengan `report_type` bernilai `MONTHLY`.
+
+Aktifkan `Secure Inputs` dan `Secure Outputs`. Terapkan pola fallback Excel-only jika endpoint PPT gagal agar report utama tetap terkirim.
+
+## Integrasi Flow 7 — Custom Monthly
+
+Gunakan endpoint Monthly yang sama. Perbedaannya hanya nilai `period_label`, `period_short`, `month_label`, dan nama file yang berasal dari input periode custom.
+
+Jangan mengirim payload Monthly ke endpoint Weekly atau sebaliknya karena validasi `report_type` akan menolak request tersebut dengan HTTP 422.
