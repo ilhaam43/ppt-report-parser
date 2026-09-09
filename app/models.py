@@ -81,6 +81,8 @@ class WeeklyPptRequest(BaseModel):
     def validate_table_source(self) -> "WeeklyPptRequest":
         if self.tables is None and self.table_data is None:
             raise ValueError("Payload harus mempunyai tables atau table_data")
+        if self.schema_version == "2.0" and self.table_data is None:
+            raise ValueError("Payload schema 2.0 wajib mempunyai table_data")
         return self
 
 
@@ -102,4 +104,6 @@ class MonthlyPptRequest(BaseModel):
     def validate_table_source(self) -> "MonthlyPptRequest":
         if self.tables is None and self.table_data is None:
             raise ValueError("Payload harus mempunyai tables atau table_data")
+        if self.schema_version == "2.0" and self.table_data is None:
+            raise ValueError("Payload schema 2.0 wajib mempunyai table_data")
         return self

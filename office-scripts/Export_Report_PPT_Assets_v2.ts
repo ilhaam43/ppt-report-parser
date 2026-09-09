@@ -59,76 +59,129 @@ function main(
 ): string {
   const chartSheet: ExcelScript.Worksheet = requireWorksheet(workbook, "Chart");
   const slaSheet: ExcelScript.Worksheet = requireWorksheet(workbook, "SLA");
-  const top10Sheet: ExcelScript.Worksheet = requireWorksheet(
-    workbook,
-    "Top 10 Ticket Longest MTTR"
-  );
+  const top10Sheet: ExcelScript.Worksheet = resolveTop10Sheet(workbook);
 
   workbook
     .getApplication()
     .calculate(ExcelScript.CalculationType.full);
 
-  const allPerformanceEndRow: number = findContiguousEndRow(
+  const chartLastRow: number = getLastUsedRow(chartSheet);
+  const slaLastRow: number = getLastUsedRow(slaSheet);
+  const top10LastRow: number = getLastUsedRow(top10Sheet);
+
+  // Posisi tabel berubah mengikuti jumlah hari/minggu pada report. Cari header
+  // berdasarkan label sehingga script yang sama aman untuk weekly, monthly,
+  // custom weekly, dan custom monthly.
+  const allPerformanceHeaderRow: number = findRowByAliases(
     chartSheet,
     "A",
-    17,
-    46
+    ["Periode", "Period"],
+    1,
+    chartLastRow
   );
-  const downPerformanceEndRow: number = findContiguousEndRow(
+  const downPerformanceHeaderRow: number = findRowByAliases(
     chartSheet,
     "G",
-    17,
-    46
+    ["Periode", "Period"],
+    1,
+    chartLastRow
   );
-  const longContributorEndRow: number = findContiguousEndRow(
+  const longContributorHeaderRow: number = findRowByAliases(
     chartSheet,
     "A",
-    48,
-    100
+    ["Long TT Contributor"],
+    1,
+    chartLastRow
   );
-  const pendingCategoryEndRow: number = findContiguousEndRow(
+  const pendingCategoryHeaderRow: number = findRowByAliases(
     chartSheet,
     "E",
-    48,
-    100
+    ["Pending Category", "Pending Category - DOWN Only"],
+    1,
+    chartLastRow,
+    true
   );
-  const top10EndRow: number = findContiguousEndRow(
+  const travelSummaryHeaderRow: number = findRowByAliases(
+    chartSheet,
+    "I",
+    ["Period", "Periode"],
+    1,
+    chartLastRow
+  );
+  const slaSummaryHeaderRow: number = findRowByAliases(
+    slaSheet,
+    "D",
+    ["SLA Dashboard Summary"],
+    1,
+    slaLastRow
+  );
+  const top10HeaderRow: number = findRowByAliases(
     top10Sheet,
     "A",
-    5,
-    14
+    ["Rank"],
+    1,
+    top10LastRow
   );
+  const operationalConcernRow: number = findRowByAliases(
+    top10Sheet,
+    "A",
+    ["Operational Concern"],
+    1,
+    top10LastRow
+  );
+  const improvementRow: number = findRowByAliases(
+    top10Sheet,
+    "A",
+    ["Improvement"],
+    1,
+    top10LastRow
+  );
+
+  const dashboardTitle: string = readText(chartSheet, "A1").toUpperCase();
+  const reportType: string = dashboardTitle.indexOf("MONTHLY") >= 0
+    ? "MONTHLY"
+    : "WEEKLY";
 
   const payload: ReportPptPayloadV2 = {
     schema_version: "2.0",
-    report_type: "WEEKLY",
+    report_type: reportType,
     period_label: safeText(periodLabel),
     period_short: safeText(periodShort),
     week_label: safeText(weekLabel),
     output_file_name: safeText(outputFileName),
 
     kpi: {
-      total_ticket: readNumber(chartSheet, "B5"),
-      ticket_down: readNumber(chartSheet, "B6"),
-      ticket_others: readNumber(chartSheet, "B7"),
-      mttr_gross: readNumber(chartSheet, "B8"),
-      average_pending: readNumber(chartSheet, "B9"),
-      mttr_all: readNumber(chartSheet, "B10"),
-      mttr_down: readNumber(chartSheet, "B11"),
-      travel_time: readNumber(chartSheet, "B12")
+      total_ticket: readNumberBesideLabel(chartSheet, "A", "B", ["Total Closed Ticket"]),
+      ticket_down: readNumberBesideLabel(chartSheet, "A", "B", ["Ticket DOWN"]),
+      ticket_others: readNumberBesideLabel(chartSheet, "A", "B", ["Ticket Others"]),
+      mttr_gross: readNumberBesideLabel(chartSheet, "A", "B", ["Average MTTR Gross (Hour)"]),
+      average_pending: readNumberBesideLabel(chartSheet, "A", "B", ["Average Pending (Hour)"]),
+      mttr_all: readNumberBesideLabel(chartSheet, "A", "B", ["Average MTTR Bersih - All (Hour)"]),
+      mttr_down: readNumberBesideLabel(chartSheet, "A", "B", ["Average MTTR Bersih - DOWN (Hour)"]),
+      travel_time: readNumberBesideLabel(chartSheet, "A", "B", ["Average Travel Time (Hour)"])
     },
 
     sla: {
-      average_mttr: readNumber(slaSheet, "E12"),
-      resolution_achievement: readNumber(slaSheet, "E13"),
-      regular_update_achievement: readNumber(slaSheet, "E14"),
-      total_achievement: readNumber(slaSheet, "E15"),
-      ticket_comply: readText(slaSheet, "E16")
+      average_mttr: readNumberBesideLabel(slaSheet, "D", "E", ["Average MTTR Bersih (Hour)"]),
+      resolution_achievement: readNumberBesideLabel(slaSheet, "D", "E", ["Resolution SLA Achievement"]),
+      regular_update_achievement: readNumberBesideLabel(slaSheet, "D", "E", ["Regular Update Achievement"]),
+      total_achievement: readNumberBesideLabel(slaSheet, "D", "E", ["Total SLA Achievement"]),
+      ticket_comply: readTextBesideLabel(slaSheet, "D", "E", ["Ticket Comply / Total"])
     },
 
     narrative: {
-      operational_concern: readText(top10Sheet, "A18"),
-      improvement: readText(top10Sheet, "A22")
+      operational_concern: readFirstNonEmptyBelow(
+        top10Sheet,
+        "A",
+        operationalConcernRow,
+        3
+      ),
+      improvement: readFirstNonEmptyBelow(
+        top10Sheet,
+        "A",
+        improvementRow,
+        3
+      )
     },
 
     // Ukuran mengikuti rasio slot pada template PPT 4-slide.
@@ -136,18 +189,18 @@ function main(
       ticket_category: getChartImage(
         chartSheet,
         "chWeeklyCategoryFE",
-        580,
-        795,
-        139,
-        191
+        700,
+        700,
+        175,
+        175
       ),
       travel_category: getChartImage(
         chartSheet,
         "chWeeklyTravelStatus",
-        580,
-        710,
-        134,
-        165
+        700,
+        700,
+        175,
+        175
       ),
       trend_all: getChartImage(
         chartSheet,
@@ -185,52 +238,101 @@ function main(
 
     // Tabel dikirim sebagai teks agar Python membuat native PowerPoint table.
     table_data: {
-      all_ticket: extractTable(
+      all_ticket: extractTableAt(
         chartSheet,
-        "A16:E16",
-        `A17:E${Math.max(17, allPerformanceEndRow)}`,
+        "A",
+        "E",
+        allPerformanceHeaderRow,
+        chartLastRow,
         7
       ),
-      down_ticket: extractTable(
+      down_ticket: extractTableAt(
         chartSheet,
-        "G16:K16",
-        `G17:K${Math.max(17, downPerformanceEndRow)}`,
+        "G",
+        "K",
+        downPerformanceHeaderRow,
+        chartLastRow,
         7
       ),
-      long_contributor: extractTable(
+      long_contributor: extractTableAt(
         chartSheet,
-        "A47:C47",
-        `A48:C${Math.max(48, longContributorEndRow)}`,
-        10
+        "A",
+        "C",
+        longContributorHeaderRow,
+        chartLastRow,
+        15
       ),
-      pending_category: extractTable(
+      pending_category: extractTableAt(
         chartSheet,
-        "E47:G47",
-        `E48:G${Math.max(48, pendingCategoryEndRow)}`,
-        10
+        "E",
+        "G",
+        pendingCategoryHeaderRow,
+        chartLastRow,
+        15
       ),
-      travel_summary: extractTable(
+      travel_summary: extractTableAt(
         chartSheet,
-        "I47:K47",
-        "I48:K49",
+        "I",
+        "K",
+        travelSummaryHeaderRow,
+        Math.min(chartLastRow, travelSummaryHeaderRow + 2),
         2
       ),
-      sla_summary: extractTable(
+      sla_summary: extractTableAt(
         slaSheet,
-        "D11:E11",
-        "D12:E16",
+        "D",
+        "E",
+        slaSummaryHeaderRow,
+        Math.min(slaLastRow, slaSummaryHeaderRow + 5),
         5
       ),
-      top10: extractTable(
+      top10: extractTableAt(
         top10Sheet,
-        "A4:F4",
-        `A5:F${Math.max(5, top10EndRow)}`,
+        "A",
+        "F",
+        top10HeaderRow,
+        Math.min(top10LastRow, top10HeaderRow + 10),
         10
       )
     }
   };
 
   return JSON.stringify(payload);
+}
+
+function resolveTop10Sheet(
+  workbook: ExcelScript.Workbook
+): ExcelScript.Worksheet {
+  const candidateNames: string[] = [
+    "Sheet2",
+    "Top 10 Ticket Longest MTTR"
+  ];
+
+  for (let index: number = 0; index < candidateNames.length; index++) {
+    const worksheet: ExcelScript.Worksheet | undefined = workbook.getWorksheet(
+      candidateNames[index]
+    );
+    if (!worksheet) {
+      continue;
+    }
+
+    try {
+      findRowByAliases(
+        worksheet,
+        "A",
+        ["Rank"],
+        1,
+        getLastUsedRow(worksheet)
+      );
+      return worksheet;
+    } catch (error) {
+      // Coba sheet kompatibilitas berikutnya.
+    }
+  }
+
+  throw new Error(
+    "Sheet Top 10 tidak ditemukan. Gunakan 'Sheet2' atau 'Top 10 Ticket Longest MTTR'."
+  );
 }
 
 function requireWorksheet(
@@ -282,22 +384,35 @@ function getChartImage(
   }
 }
 
-function extractTable(
+function extractTableAt(
   worksheet: ExcelScript.Worksheet,
-  headerAddress: string,
-  dataAddress: string,
+  startColumn: string,
+  endColumn: string,
+  headerRow: number,
+  maximumScanRow: number,
   maximumDataRows: number
 ): NativeTablePayload {
   const headers: string[] = worksheet
-    .getRange(headerAddress)
+    .getRange(`${startColumn}${headerRow}:${endColumn}${headerRow}`)
     .getTexts()[0]
     .map((value: string) => displayText(value));
 
-  const sourceRows: string[][] = worksheet
-    .getRange(dataAddress)
-    .getTexts()
-    .map((row: string[]) => row.map((value: string) => displayText(value)))
-    .filter((row: string[]) => row.some((value: string) => value !== "-"));
+  const dataStartRow: number = headerRow + 1;
+  const dataEndRow: number = findContiguousEndRow(
+    worksheet,
+    startColumn,
+    dataStartRow,
+    maximumScanRow
+  );
+
+  let sourceRows: string[][] = [];
+  if (dataEndRow >= dataStartRow) {
+    sourceRows = worksheet
+      .getRange(`${startColumn}${dataStartRow}:${endColumn}${dataEndRow}`)
+      .getTexts()
+      .map((row: string[]) => row.map((value: string) => displayText(value)))
+      .filter((row: string[]) => row.some((value: string) => value !== "-"));
+  }
 
   if (sourceRows.length <= maximumDataRows) {
     return { headers, rows: sourceRows };
@@ -318,11 +433,15 @@ function findContiguousEndRow(
   startRow: number,
   maximumRow: number
 ): number {
+  if (maximumRow < startRow) {
+    return startRow - 1;
+  }
+
   const texts: string[][] = worksheet
     .getRange(`${columnLetter}${startRow}:${columnLetter}${maximumRow}`)
     .getTexts();
 
-  let endRow: number = startRow;
+  let endRow: number = startRow - 1;
   for (let index: number = 0; index < texts.length; index++) {
     const currentText: string = (texts[index][0] ?? "").trim();
     if (currentText === "") {
@@ -331,6 +450,110 @@ function findContiguousEndRow(
     endRow = startRow + index;
   }
   return endRow;
+}
+
+function getLastUsedRow(
+  worksheet: ExcelScript.Worksheet
+): number {
+  const usedRange: ExcelScript.Range = worksheet.getUsedRange(true);
+  return usedRange.getRowIndex() + usedRange.getRowCount();
+}
+
+function findRowByAliases(
+  worksheet: ExcelScript.Worksheet,
+  columnLetter: string,
+  aliases: string[],
+  startRow: number,
+  maximumRow: number,
+  allowPrefixMatch: boolean = false
+): number {
+  if (maximumRow < startRow) {
+    throw new Error(
+      `Range pencarian ${worksheet.getName()}!${columnLetter}${startRow}:${columnLetter}${maximumRow} tidak valid.`
+    );
+  }
+
+  const normalizedAliases: string[] = aliases.map((value: string) =>
+    normalizeSearchText(value)
+  );
+  const texts: string[][] = worksheet
+    .getRange(`${columnLetter}${startRow}:${columnLetter}${maximumRow}`)
+    .getTexts();
+
+  for (let index: number = 0; index < texts.length; index++) {
+    const candidate: string = normalizeSearchText(texts[index][0] ?? "");
+    const isMatch: boolean = normalizedAliases.some((alias: string) =>
+      candidate === alias ||
+      (allowPrefixMatch && candidate.indexOf(alias) === 0)
+    );
+    if (isMatch) {
+      return startRow + index;
+    }
+  }
+
+  throw new Error(
+    `Header '${aliases.join(" / ")}' tidak ditemukan pada kolom ${columnLetter} sheet '${worksheet.getName()}'.`
+  );
+}
+
+function normalizeSearchText(value: string): string {
+  return (value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+}
+
+function readNumberBesideLabel(
+  worksheet: ExcelScript.Worksheet,
+  labelColumn: string,
+  valueColumn: string,
+  aliases: string[]
+): number {
+  const row: number = findRowByAliases(
+    worksheet,
+    labelColumn,
+    aliases,
+    1,
+    getLastUsedRow(worksheet)
+  );
+  return readNumber(worksheet, `${valueColumn}${row}`);
+}
+
+function readTextBesideLabel(
+  worksheet: ExcelScript.Worksheet,
+  labelColumn: string,
+  valueColumn: string,
+  aliases: string[]
+): string {
+  const row: number = findRowByAliases(
+    worksheet,
+    labelColumn,
+    aliases,
+    1,
+    getLastUsedRow(worksheet)
+  );
+  return readText(worksheet, `${valueColumn}${row}`);
+}
+
+function readFirstNonEmptyBelow(
+  worksheet: ExcelScript.Worksheet,
+  columnLetter: string,
+  labelRow: number,
+  maximumDistance: number
+): string {
+  const lastRow: number = Math.min(
+    getLastUsedRow(worksheet),
+    labelRow + maximumDistance
+  );
+
+  for (let row: number = labelRow + 1; row <= lastRow; row++) {
+    const value: string = worksheet.getRange(`${columnLetter}${row}`).getText().trim();
+    if (value !== "") {
+      return value;
+    }
+  }
+
+  return "-";
 }
 
 function readNumber(

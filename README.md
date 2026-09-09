@@ -52,6 +52,8 @@ local-test/output/MonthlyPerformance_API_TEST.pptx
 
 Generator mempertahankan template 4 slide. Schema 2.0 memakai chart PNG dengan rasio slot template dan native PowerPoint table agar teks tidak gepeng atau buram. Schema 1.0 tetap diterima sebagai fallback selama migrasi.
 
+Office Script schema 2.0 mencari posisi tabel berdasarkan nama header, bukan nomor baris tetap. Script yang sama dapat dipakai oleh weekly, custom weekly, monthly, dan custom monthly. Sumber Top 10 diprioritaskan dari `Sheet2`; nama lama `Top 10 Ticket Longest MTTR` tetap didukung untuk kompatibilitas.
+
 Untuk mengecek renderer tanpa menyalakan API:
 
 ```powershell

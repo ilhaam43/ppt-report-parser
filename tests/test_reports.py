@@ -93,6 +93,26 @@ class ReportRendererTests(unittest.TestCase):
         self.assertEqual(all_ticket.table.cell(1, 0).text, "12/08-13/08")
         self.assertEqual(all_ticket.table.cell(7, 4).text, "2.72")
 
+    def test_monthly_v2_keeps_all_pending_categories(self) -> None:
+        payload = _renderer_payload("sample_monthly_metadata_v2.json")
+        payload["table_data"]["pending_category"]["rows"] = [
+            [f"CATEGORY {index:02d}", f"{index + 0.25:.2f}", str(index)]
+            for index in range(1, 16)
+        ]
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "monthly-all-pending-categories.pptx"
+            render_monthly_ppt(payload, MONTHLY_TEMPLATE, output)
+            deck = Presentation(output)
+
+        pending_table = next(
+            shape
+            for shape in deck.slides[2].shapes
+            if shape.name == "PPT_TABLE_PENDING_CATEGORY"
+        )
+        self.assertEqual(len(pending_table.table.rows), 16)
+        self.assertEqual(pending_table.table.cell(15, 0).text, "CATEGORY 15")
+
     def test_monthly_renderer(self) -> None:
         payload = _renderer_payload("sample_monthly_metadata_v2.json")
         with tempfile.TemporaryDirectory() as temporary:
@@ -114,6 +134,12 @@ class ReportRendererTests(unittest.TestCase):
         invalid_payload["report_type"] = "WEEKLY"
         with self.assertRaises(ValidationError):
             MonthlyPptRequest(**invalid_payload)
+
+    def test_schema_v2_requires_native_table_data(self) -> None:
+        payload = _load_metadata("sample_metadata.json")
+        payload["schema_version"] = "2.0"
+        with self.assertRaises(ValidationError):
+            WeeklyPptRequest(**payload)
 
     def test_both_api_functions_return_pptx(self) -> None:
         previous_key = settings.api_key

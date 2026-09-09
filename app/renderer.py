@@ -273,6 +273,12 @@ def _replace_with_native_table(
     row_count = len(rows) + 1
     column_count = len(headers)
     style = TABLE_STYLES[style_name]
+    effective_font_size = float(style["font_size"])
+    if len(rows) > 12:
+        effective_font_size = max(7.0, effective_font_size - 1.5)
+    elif len(rows) > 9:
+        effective_font_size = max(7.5, effective_font_size - 0.75)
+    vertical_margin = 0.006 if len(rows) > 9 else 0.012
 
     table_shape = slide.shapes.add_table(
         row_count,
@@ -318,8 +324,8 @@ def _replace_with_native_table(
             cell.fill.fore_color.rgb = RGBColor.from_string(fill_color)
             cell.margin_left = Inches(0.025)
             cell.margin_right = Inches(0.025)
-            cell.margin_top = Inches(0.012)
-            cell.margin_bottom = Inches(0.012)
+            cell.margin_top = Inches(vertical_margin)
+            cell.margin_bottom = Inches(vertical_margin)
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
             _set_cell_border(cell, style["border"])
 
@@ -333,7 +339,7 @@ def _replace_with_native_table(
             run = paragraph.add_run()
             run.text = value
             run.font.name = "Arial"
-            run.font.size = Pt(float(style["font_size"]) + (0.5 if row_index == 0 else 0))
+            run.font.size = Pt(effective_font_size + (0.5 if row_index == 0 else 0))
             run.font.bold = row_index == 0
             run.font.color.rgb = RGBColor.from_string("FFFFFF" if row_index == 0 else "000000")
 
