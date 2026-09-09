@@ -144,7 +144,7 @@ def _generate_ppt(
                 decoded_total += _decode_png(value, target)
                 chart_paths[key] = str(target)
 
-            for key, value in payload["tables"].items():
+            for key, value in (payload.get("tables") or {}).items():
                 target = assets_dir / f"table_{key}.png"
                 decoded_total += _decode_png(value, target)
                 table_paths[key] = str(target)
@@ -153,7 +153,7 @@ def _generate_ppt(
                 raise HTTPException(status_code=413, detail="Total asset hasil decode melebihi batas server")
 
             payload["charts"] = chart_paths
-            payload["tables"] = table_paths
+            payload["tables"] = table_paths or None
             output_path = work_dir / output_name
             renderer(payload, template_path, output_path)
             result = output_path.read_bytes()

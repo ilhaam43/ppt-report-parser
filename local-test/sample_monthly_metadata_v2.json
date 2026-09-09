@@ -1,0 +1,117 @@
+{
+  "schema_version": "2.0",
+  "report_type": "MONTHLY",
+  "period_label": "01/08/2026 16:00 - 01/09/2026 16:00",
+  "period_short": "August 2026",
+  "month_label": "August 2026",
+  "output_file_name": "MonthlyPerformance_V2_LOCAL_TEST.pptx",
+  "kpi": {
+    "total_ticket": 62,
+    "ticket_down": 33,
+    "ticket_others": 29,
+    "mttr_gross": 12.5149955197,
+    "average_pending": 9.4948969534,
+    "mttr_all": 3.0200985663,
+    "mttr_down": 1.0649494949,
+    "travel_time": 1.1860035842
+  },
+  "sla": {
+    "average_mttr": 3.0200985663,
+    "resolution_achievement": 0.8709677419,
+    "regular_update_achievement": 1.0,
+    "total_achievement": 0.8967741935,
+    "ticket_comply": "54 / 62"
+  },
+  "narrative": {
+    "operational_concern": "Average MTTR Bersih 3.02 jam masih memenuhi target 3,5 jam. Kategori pending yang perlu dipantau: LIMITED ACCESS.",
+    "improvement": "Prioritaskan evaluasi kategori LIMITED ACCESS dan tindak lanjut tiket pada Top 10 MTTR Bersih."
+  },
+  "charts": {
+    "ticket_category": "ticket_category.png",
+    "travel_category": "travel_category.png",
+    "trend_all": "trend_all.png",
+    "trend_down": "trend_down.png",
+    "long_contributor": "long_contributor.png",
+    "average_contributor": "average_contributor.png"
+  },
+  "table_data": {
+    "all_ticket": {
+      "headers": ["Periode", "Case Number", "AVG MTTR Gross", "AVG Pending", "AVG MTTR Bersih"],
+      "rows": [
+        ["W31-2026", "9", "10.60", "7.12", "3.48"],
+        ["W32-2026", "9", "4.93", "4.20", "0.73"],
+        ["W33-2026", "7", "16.27", "3.82", "12.46"],
+        ["W34-2026", "13", "22.47", "20.63", "1.84"],
+        ["W35-2026", "24", "8.14", "5.31", "2.83"]
+      ]
+    },
+    "down_ticket": {
+      "headers": ["Periode", "Case Number", "AVG MTTR Gross", "AVG Pending", "AVG MTTR Bersih"],
+      "rows": [
+        ["W31-2026", "4", "6.52", "6.46", "0.06"],
+        ["W32-2026", "5", "3.98", "3.87", "0.11"],
+        ["W33-2026", "3", "4.69", "2.02", "2.67"],
+        ["W34-2026", "9", "13.44", "11.93", "1.51"],
+        ["W35-2026", "12", "5.76", "3.61", "2.15"]
+      ]
+    },
+    "long_contributor": {
+      "headers": ["Long TT Contributor", "AVG MTTR Bersih", "Ticket Count"],
+      "rows": [
+        ["WAITING CONFIRMATION", "3.73", "2"],
+        ["ESKALASI OSP", "1.88", "2"],
+        ["PERMIT ISSUE", "0.91", "3"],
+        ["ESKALASI", "0.87", "1"],
+        ["FIRST HANDLING", "0.32", "17"],
+        ["CUSTOMER VISIT", "0.25", "1"],
+        ["ESKALASI FSO", "0.20", "2"]
+      ]
+    },
+    "pending_category": {
+      "headers": ["Pending Category", "Average Duration", "Ticket Count"],
+      "rows": [
+        ["LIMITED ACCESS", "16.96", "1"],
+        ["CUSTOMER VISIT", "15.22", "1"],
+        ["WAITING CONFIRMATION", "11.85", "6"],
+        ["ESKALASI OSP", "4.12", "2"],
+        ["MATERIAL DELIVERY", "3.21", "1"],
+        ["PERMIT ISSUE", "2.96", "5"],
+        ["FIRST HANDLING", "2.81", "22"],
+        ["ESKALASI", "2.12", "1"],
+        ["ESKALASI FSO", "0.63", "3"]
+      ]
+    },
+    "travel_summary": {
+      "headers": ["Period", "Average Travel Time", "Count Travel Time"],
+      "rows": [
+        ["August 2026", "1.19", "31"],
+        ["Total Trip Records", "-", "32"]
+      ]
+    },
+    "sla_summary": {
+      "headers": ["SLA Dashboard Summary", "Value"],
+      "rows": [
+        ["Average MTTR Bersih (Hour)", "3.02"],
+        ["Resolution SLA Achievement", "87.10%"],
+        ["Regular Update Achievement", "100.00%"],
+        ["Total SLA Achievement", "89.68%"],
+        ["Ticket Comply / Total", "54 / 62"]
+      ]
+    },
+    "top10": {
+      "headers": ["Rank", "Regional", "Case Number", "Account Name", "MTTR Bersih", "Long TT Contributor"],
+      "rows": [
+        ["1", "-", "01423452", "PT APLIKANUSA LINTASARTA", "70:54", "CUSTOMER VISIT"],
+        ["2", "-", "01423893", "-", "23:30", "FIRST HANDLING"],
+        ["3", "-", "01425032", "PT. MIDI UTAMA INDONESIA, TBK", "12:17", "LIMITED ACCESS"],
+        ["4", "-", "01425026", "PT. TIRTA INVESTAMA", "7:13", "-"],
+        ["5", "-", "01423716", "PT. LANCAR WIGUNA SEJAHTERA", "6:57", "WAITING CONFIRMATION"],
+        ["6", "-", "01424900", "PT. SUMBER ALFARIA TRIJAYA", "6:25", "MATERIAL DELIVERY"],
+        ["7", "-", "01425270", "-", "5:34", "SAFETY REASON"],
+        ["8", "-", "01423601", "PT. SUMBER ALFARIA TRIJAYA", "4:49", "-"],
+        ["9", "-", "01425844", "PT. SUMBER ALFARIA TRIJAYA", "3:15", "-"],
+        ["10", "-", "01424219", "PT. MIDI UTAMA INDONESIA, TBK", "2:57", "FIRST HANDLING"]
+      ]
+    }
+  }
+}

@@ -16,7 +16,7 @@ Content-Type: application/json
 x-api-key: <secret>
 ```
 
-Request mengikuti `local-test/sample_metadata.json`, tetapi semua nilai pada `charts` dan `tables` harus diganti menjadi PNG base64 atau data URI PNG.
+Request production mengikuti `local-test/sample_metadata_v2.json`. Seluruh nilai pada `charts` harus berupa PNG base64 atau data URI PNG. Data tabel dikirim melalui `table_data` dan dirender sebagai native PowerPoint table.
 
 Field wajib:
 
@@ -28,7 +28,7 @@ Field wajib:
 - `sla`
 - `narrative`
 - enam gambar pada `charts`
-- tujuh gambar pada `tables`
+- tujuh struktur tabel pada `table_data`
 
 `report_type` harus bernilai `WEEKLY`.
 
@@ -40,7 +40,7 @@ Content-Type: application/json
 x-api-key: <secret>
 ```
 
-Request mengikuti `local-test/sample_monthly_metadata.json`. Seluruh nilai pada `charts` dan `tables` harus berupa PNG base64 atau data URI PNG.
+Request mengikuti `local-test/sample_monthly_metadata_v2.json`. Seluruh nilai pada `charts` harus berupa PNG base64 atau data URI PNG. Data tabel dikirim melalui `table_data`.
 
 Field wajib:
 
@@ -52,9 +52,11 @@ Field wajib:
 - `sla`
 - `narrative`
 - enam gambar pada `charts`
-- tujuh gambar pada `tables`
+- tujuh struktur tabel pada `table_data`
 
 Field `month_label` bersifat opsional. Jika tidak diberikan, header report menggunakan `period_short`.
+
+Payload schema `1.0` yang memakai tujuh gambar pada `tables` tetap didukung selama masa transisi. Schema `2.0` direkomendasikan karena tabel lebih tajam, dapat diedit, dan payload lebih kecil.
 
 Response sukses:
 

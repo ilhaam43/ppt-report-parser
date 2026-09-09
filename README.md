@@ -18,6 +18,7 @@ POST /api/v1/reports/monthly-ppt
 ## Isi folder
 
 - `app/`: source API dan renderer PPT.
+- `office-scripts/Export_Report_PPT_Assets_v2.ts`: Office Script production untuk payload schema 2.0.
 - `templates/`: template PPT production.
 - `local-test/`: metadata dan aset untuk pengujian endpoint secara lokal.
 - `scripts/`: setup, menjalankan API, dan menguji endpoint.
@@ -48,6 +49,16 @@ Output test:
 local-test/output/WeeklyPerformance_API_TEST.pptx
 local-test/output/MonthlyPerformance_API_TEST.pptx
 ```
+
+Generator mempertahankan template 4 slide. Schema 2.0 memakai chart PNG dengan rasio slot template dan native PowerPoint table agar teks tidak gepeng atau buram. Schema 1.0 tetap diterima sebagai fallback selama migrasi.
+
+Untuk mengecek renderer tanpa menyalakan API:
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\render_local_samples.py
+```
+
+Hasilnya tersedia di `local-test/output-v2`. Parameter opsional `--assets-dir` dapat dipakai untuk menguji PNG chart hasil export workbook tertentu.
 
 Health check:
 

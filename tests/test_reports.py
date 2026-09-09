@@ -30,7 +30,7 @@ def _load_metadata(name: str) -> dict:
 def _renderer_payload(name: str) -> dict:
     payload = _load_metadata(name)
     for group in ("charts", "tables"):
-        for key, filename in payload[group].items():
+        for key, filename in (payload.get(group) or {}).items():
             payload[group][key] = str(ASSET_DIR / filename)
     return payload
 
@@ -38,7 +38,7 @@ def _renderer_payload(name: str) -> dict:
 def _api_payload(name: str) -> dict:
     payload = _load_metadata(name)
     for group in ("charts", "tables"):
-        for key, filename in payload[group].items():
+        for key, filename in (payload.get(group) or {}).items():
             payload[group][key] = base64.b64encode((ASSET_DIR / filename).read_bytes()).decode("ascii")
     return payload
 
@@ -48,7 +48,7 @@ def _slide_text(slide) -> str:
 
 
 class ReportRendererTests(unittest.TestCase):
-    def test_weekly_renderer_regression(self) -> None:
+    def test_weekly_legacy_payload_remains_supported(self) -> None:
         payload = _renderer_payload("sample_metadata.json")
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "weekly.pptx"
@@ -57,12 +57,44 @@ class ReportRendererTests(unittest.TestCase):
 
         self.assertEqual(len(deck.slides), 4)
         self.assertIn("Weekly Performance Report", _slide_text(deck.slides[0]))
-        self.assertIn("All Ticket — Weekly Period", _slide_text(deck.slides[1]))
-        self.assertIn("DOWN — Weekly Period", _slide_text(deck.slides[1]))
+        self.assertIn("All Ticket - Weekly Period", _slide_text(deck.slides[1]))
+        self.assertIn("DOWN - Weekly Period", _slide_text(deck.slides[1]))
         self.assertIn("W33-2026 - W34-2026", _slide_text(deck.slides[1]))
 
+    def test_weekly_v2_uses_native_tables_and_preserves_chart_ratio(self) -> None:
+        payload = _renderer_payload("sample_metadata_v2.json")
+        source_ratio = 1557 / 842
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "weekly-v2.pptx"
+            render_weekly_ppt(payload, WEEKLY_TEMPLATE, output)
+            deck = Presentation(output)
+
+        native_table_count = sum(
+            1
+            for slide in deck.slides
+            for shape in slide.shapes
+            if getattr(shape, "has_table", False)
+        )
+        self.assertEqual(len(deck.slides), 4)
+        self.assertEqual(native_table_count, 7)
+
+        category_chart = next(
+            shape
+            for shape in deck.slides[1].shapes
+            if shape.name == "PPT_ASSET_TICKET_CATEGORY"
+        )
+        self.assertAlmostEqual(category_chart.width / category_chart.height, source_ratio, places=2)
+
+        all_ticket = next(
+            shape
+            for shape in deck.slides[1].shapes
+            if shape.name == "PPT_TABLE_ALL_TICKET"
+        )
+        self.assertEqual(all_ticket.table.cell(1, 0).text, "12/08-13/08")
+        self.assertEqual(all_ticket.table.cell(7, 4).text, "2.72")
+
     def test_monthly_renderer(self) -> None:
-        payload = _renderer_payload("sample_monthly_metadata.json")
+        payload = _renderer_payload("sample_monthly_metadata_v2.json")
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "monthly.pptx"
             render_monthly_ppt(payload, MONTHLY_TEMPLATE, output)
@@ -71,8 +103,8 @@ class ReportRendererTests(unittest.TestCase):
         self.assertEqual(len(deck.slides), 4)
         self.assertIn("Monthly Performance Report", _slide_text(deck.slides[0]))
         self.assertIn("August 2026", _slide_text(deck.slides[0]))
-        self.assertIn("All Ticket — Monthly Period", _slide_text(deck.slides[1]))
-        self.assertIn("DOWN — Monthly Period", _slide_text(deck.slides[1]))
+        self.assertIn("All Ticket - Monthly Period", _slide_text(deck.slides[1]))
+        self.assertIn("DOWN - Monthly Period", _slide_text(deck.slides[1]))
         self.assertIn("August 2026", _slide_text(deck.slides[1]))
 
     def test_report_type_is_strict(self) -> None:
@@ -91,11 +123,11 @@ class ReportRendererTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temporary:
                 settings.temp_directory = Path(temporary)
                 weekly_response = generate_weekly_ppt(
-                    WeeklyPptRequest(**_api_payload("sample_metadata.json")),
+                    WeeklyPptRequest(**_api_payload("sample_metadata_v2.json")),
                     "unit-test-key",
                 )
                 monthly_response = generate_monthly_ppt(
-                    MonthlyPptRequest(**_api_payload("sample_monthly_metadata.json")),
+                    MonthlyPptRequest(**_api_payload("sample_monthly_metadata_v2.json")),
                     "unit-test-key",
                 )
         finally:
@@ -104,8 +136,8 @@ class ReportRendererTests(unittest.TestCase):
 
         self.assertTrue(bytes(weekly_response.body).startswith(b"PK"))
         self.assertTrue(bytes(monthly_response.body).startswith(b"PK"))
-        self.assertIn("WeeklyPerformance_LOCAL_TEST.pptx", weekly_response.headers["content-disposition"])
-        self.assertIn("MonthlyPerformance_LOCAL_TEST.pptx", monthly_response.headers["content-disposition"])
+        self.assertIn("WeeklyPerformance_V2_LOCAL_TEST.pptx", weekly_response.headers["content-disposition"])
+        self.assertIn("MonthlyPerformance_V2_LOCAL_TEST.pptx", monthly_response.headers["content-disposition"])
 
     def test_health_reports_both_templates(self) -> None:
         result = health()
