@@ -354,9 +354,17 @@ function getChartImage(
   layoutWidthPoints: number,
   layoutHeightPoints: number
 ): string {
-  const chart: ExcelScript.Chart | undefined = worksheet
-    .getCharts()
-    .find((item: ExcelScript.Chart) => item.getName() === chartName);
+  // Jangan chain getCharts().find(). Pada sebagian runtime Office Scripts,
+  // chain tersebut ditranspilasi menjadi findAsync yang tidak tersedia.
+  const charts: ExcelScript.Chart[] = worksheet.getCharts();
+  let chart: ExcelScript.Chart | undefined = undefined;
+  for (let index: number = 0; index < charts.length; index++) {
+    const candidate: ExcelScript.Chart = charts[index];
+    if (candidate.getName() === chartName) {
+      chart = candidate;
+      break;
+    }
+  }
 
   if (!chart) {
     throw new Error(
@@ -392,10 +400,13 @@ function extractTableAt(
   maximumScanRow: number,
   maximumDataRows: number
 ): NativeTablePayload {
-  const headers: string[] = worksheet
+  const headerTexts: string[] = worksheet
     .getRange(`${startColumn}${headerRow}:${endColumn}${headerRow}`)
-    .getTexts()[0]
-    .map((value: string) => displayText(value));
+    .getTexts()[0];
+  const headers: string[] = [];
+  for (let columnIndex: number = 0; columnIndex < headerTexts.length; columnIndex++) {
+    headers.push(displayText(headerTexts[columnIndex]));
+  }
 
   const dataStartRow: number = headerRow + 1;
   const dataEndRow: number = findContiguousEndRow(
@@ -407,11 +418,27 @@ function extractTableAt(
 
   let sourceRows: string[][] = [];
   if (dataEndRow >= dataStartRow) {
-    sourceRows = worksheet
+    const rawRows: string[][] = worksheet
       .getRange(`${startColumn}${dataStartRow}:${endColumn}${dataEndRow}`)
-      .getTexts()
-      .map((row: string[]) => row.map((value: string) => displayText(value)))
-      .filter((row: string[]) => row.some((value: string) => value !== "-"));
+      .getTexts();
+
+    for (let rowIndex: number = 0; rowIndex < rawRows.length; rowIndex++) {
+      const rawRow: string[] = rawRows[rowIndex];
+      const normalizedRow: string[] = [];
+      let hasValue: boolean = false;
+
+      for (let columnIndex: number = 0; columnIndex < rawRow.length; columnIndex++) {
+        const normalizedValue: string = displayText(rawRow[columnIndex]);
+        normalizedRow.push(normalizedValue);
+        if (normalizedValue !== "-") {
+          hasValue = true;
+        }
+      }
+
+      if (hasValue) {
+        sourceRows.push(normalizedRow);
+      }
+    }
   }
 
   if (sourceRows.length <= maximumDataRows) {
