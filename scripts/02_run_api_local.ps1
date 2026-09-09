@@ -7,7 +7,8 @@ if (-not (Test-Path -LiteralPath $Python)) {
 }
 
 $env:PPT_API_KEY = "local-test-key"
-$env:PPT_TEMPLATE_PATH = Join-Path $Root "templates\TEMPLATE_FE_Weekly_Performance_Report.pptx"
+$env:PPT_WEEKLY_TEMPLATE_PATH = Join-Path $Root "templates\TEMPLATE_FE_Weekly_Performance_Report.pptx"
+$env:PPT_MONTHLY_TEMPLATE_PATH = Join-Path $Root "templates\TEMPLATE_FE_Monthly_Performance_Report.pptx"
 $env:PPT_TEMP_DIRECTORY = Join-Path $env:TEMP "msco-fe-ppt-api"
 $env:MAX_REQUEST_SIZE_MB = "30"
 $env:MAX_ASSET_SIZE_MB = "10"

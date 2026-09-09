@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class KPI(BaseModel):
@@ -48,6 +48,21 @@ class TableAssets(BaseModel):
     top10_table: str
 
 
+class NativeTable(BaseModel):
+    headers: list[str]
+    rows: list[list[str]]
+
+
+class TableData(BaseModel):
+    all_ticket: NativeTable
+    down_ticket: NativeTable
+    long_contributor: NativeTable
+    pending_category: NativeTable
+    travel_summary: NativeTable
+    sla_summary: NativeTable
+    top10: NativeTable
+
+
 class WeeklyPptRequest(BaseModel):
     schema_version: str = "1.0"
     report_type: Literal["WEEKLY"] = "WEEKLY"
@@ -59,4 +74,36 @@ class WeeklyPptRequest(BaseModel):
     sla: SLA
     narrative: Narrative
     charts: ChartAssets
-    tables: TableAssets
+    tables: TableAssets | None = None
+    table_data: TableData | None = None
+
+    @model_validator(mode="after")
+    def validate_table_source(self) -> "WeeklyPptRequest":
+        if self.tables is None and self.table_data is None:
+            raise ValueError("Payload harus mempunyai tables atau table_data")
+        if self.schema_version == "2.0" and self.table_data is None:
+            raise ValueError("Payload schema 2.0 wajib mempunyai table_data")
+        return self
+
+
+class MonthlyPptRequest(BaseModel):
+    schema_version: str = "1.0"
+    report_type: Literal["MONTHLY"] = "MONTHLY"
+    period_label: str
+    period_short: str
+    month_label: str | None = None
+    output_file_name: str = "MonthlyPerformance_Report.pptx"
+    kpi: KPI
+    sla: SLA
+    narrative: Narrative
+    charts: ChartAssets
+    tables: TableAssets | None = None
+    table_data: TableData | None = None
+
+    @model_validator(mode="after")
+    def validate_table_source(self) -> "MonthlyPptRequest":
+        if self.tables is None and self.table_data is None:
+            raise ValueError("Payload harus mempunyai tables atau table_data")
+        if self.schema_version == "2.0" and self.table_data is None:
+            raise ValueError("Payload schema 2.0 wajib mempunyai table_data")
+        return self

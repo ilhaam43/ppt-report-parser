@@ -14,11 +14,27 @@ DEFAULT_OUTPUT = ROOT / "local-test" / "output" / "WeeklyPerformance_API_TEST.pp
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Test MSCO-FE PPT API")
-    parser.add_argument("--url", default="http://127.0.0.1:8000/api/v1/reports/weekly-ppt")
+    parser.add_argument("--report-type", choices=("weekly", "monthly"), default="weekly")
+    parser.add_argument("--url")
     parser.add_argument("--api-key", default="local-test-key")
-    parser.add_argument("--request", type=Path, default=DEFAULT_REQUEST)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    return parser.parse_args()
+    parser.add_argument("--request", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.url is None:
+        args.url = f"http://127.0.0.1:8000/api/v1/reports/{args.report_type}-ppt"
+    if args.request is None:
+        args.request = (
+            DEFAULT_REQUEST
+            if args.report_type == "weekly"
+            else ROOT / "local-test" / "request.monthly.generated.json"
+        )
+    if args.output is None:
+        args.output = (
+            DEFAULT_OUTPUT
+            if args.report_type == "weekly"
+            else ROOT / "local-test" / "output" / "MonthlyPerformance_API_TEST.pptx"
+        )
+    return args
 
 
 def main() -> int:

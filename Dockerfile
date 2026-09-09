@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PPT_TEMPLATE_PATH=/service/templates/TEMPLATE_FE_Weekly_Performance_Report.pptx \
+    PPT_WEEKLY_TEMPLATE_PATH=/service/templates/TEMPLATE_FE_Weekly_Performance_Report.pptx \
+    PPT_MONTHLY_TEMPLATE_PATH=/service/templates/TEMPLATE_FE_Monthly_Performance_Report.pptx \
     PPT_TEMP_DIRECTORY=/tmp/msco-fe-ppt-api
 
 WORKDIR /service

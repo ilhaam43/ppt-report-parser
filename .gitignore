@@ -2,4 +2,6 @@
 __pycache__/
 *.pyc
 local-test/request.generated.json
-local-test/output/*.pptx
+local-test/request.monthly.generated.json
+local-test/output/
+.tmp_*/
